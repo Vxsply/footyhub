@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FootyHubNation — AI Match Analyser</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00ff87;
+    --green-dim: #00c96a;
+    --dark: #050a05;
+    --dark2: #0c140c;
+    --dark3: #111a11;
+    --card: #0f1a0f;
+    --border: rgba(0,255,135,0.12);
+    --border-bright: rgba(0,255,135,0.35);
+    --text: #e8f5e8;
+    --text-dim: #7a9a7a;
+    --red: #ff4444;
+    --yellow: #ffd700;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,135,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,135,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 500px;
+    background: radial-gradient(ellipse, rgba(0,255,135,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    padding: 32px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo { display: flex; align-items: center; gap: 12px; }
+
+  .logo-icon {
+    width: 38px; height: 38px;
+    background: var(--green);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px; letter-spacing: 2px; color: var(--text);
+  }
+
+  .logo-text span { color: var(--green); }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--green);
+    border: 1px solid var(--border-bright);
+    padding: 4px 10px; border-radius: 20px;
+    letter-spacing: 1px;
+    background: rgba(0,255,135,0.05);
+  }
+
+  .hero {
+    text-align: center; margin-bottom: 52px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 8vw, 88px);
+    line-height: 0.95; letter-spacing: 3px; margin-bottom: 16px;
+  }
+
+  .hero h1 .accent { color: var(--green); display: block; }
+
+  .hero p {
+    color: var(--text-dim); font-size: 16px; font-weight: 300;
+    max-width: 420px; margin: 0 auto; line-height: 1.6;
+  }
+
+  .analyser {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 36px; margin-bottom: 32px;
+    animation: fadeUp 0.6s 0.1s ease both;
+    position: relative; overflow: hidden;
+  }
+
+  .analyser::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+  }
+
+  .teams-row {
+    display: grid; grid-template-columns: 1fr auto 1fr;
+    gap: 16px; align-items: end; margin-bottom: 24px;
+  }
+
+  .team-input-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .team-input-group label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 2px;
+    color: var(--text-dim); text-transform: uppercase;
+  }
+
+  .team-input-group input {
+    background: var(--dark3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px; font-weight: 500; color: var(--text);
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s; width: 100%;
+  }
+
+  .team-input-group input:focus {
+    border-color: var(--border-bright);
+    box-shadow: 0 0 0 3px rgba(0,255,135,0.08);
+  }
+
+  .team-input-group input::placeholder { color: var(--text-dim); font-weight: 300; }
+
+  .vs-badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; color: var(--green);
+    letter-spacing: 2px; padding-bottom: 14px; text-align: center;
+  }
+
+  .options-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+
+  .option-group { display: flex; flex-direction: column; gap: 8px; }
+
+  .option-group label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; letter-spacing: 2px;
+    color: var(--text-dim); text-transform: uppercase;
+  }
+
+  .option-group select {
+    background: var(--dark3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--text);
+    outline: none; cursor: pointer; transition: border-color 0.2s;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2300ff87' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center;
+  }
+
+  .option-group select:focus { border-color: var(--border-bright); }
+
+  .analyse-btn {
+    width: 100%; background: var(--green); color: var(--dark);
+    border: none; border-radius: 12px; padding: 18px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 3px;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+  }
+
+  .analyse-btn:hover {
+    background: var(--green-dim); transform: translateY(-1px);
+    box-shadow: 0 8px 32px rgba(0,255,135,0.25);
+  }
+
+  .analyse-btn:active { transform: translateY(0); }
+  .analyse-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-inner { display: flex; align-items: center; justify-content: center; gap: 10px; }
+
+  .loading {
+    display: none; text-align: center; padding: 48px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .loading.active { display: block; }
+
+  .loading-ball {
+    font-size: 48px; animation: spin 1s linear infinite;
+    display: inline-block; margin-bottom: 16px;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .loading p {
+    color: var(--text-dim); font-size: 14px;
+    font-family: 'DM Mono', monospace; letter-spacing: 1px;
+  }
+
+  .loading-dots::after {
+    content: ''; animation: dots 1.5s infinite;
+  }
+
+  @keyframes dots {
+    0% { content: '.'; } 33% { content: '..'; } 66% { content: '...'; }
+  }
+
+  .results { display: none; animation: fadeUp 0.5s ease both; }
+  .results.active { display: block; }
+
+  .result-header {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px 32px; margin-bottom: 16px;
+    position: relative; overflow: hidden;
+  }
+
+  .result-header::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+  }
+
+  .match-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px; letter-spacing: 2px; margin-bottom: 6px; color: var(--text);
+  }
+
+  .match-title span { color: var(--green); }
+
+  .match-meta {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--text-dim); letter-spacing: 1px;
+  }
+
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .result-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 24px; transition: border-color 0.2s;
+  }
+
+  .result-card:hover { border-color: var(--border-bright); }
+
+  .result-card-label {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    letter-spacing: 2px; color: var(--text-dim); text-transform: uppercase;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+
+  .result-card-label::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green); flex-shrink: 0;
+  }
+
+  .result-card-content { font-size: 15px; line-height: 1.65; color: var(--text); font-weight: 300; }
+  .result-card.full-width { grid-column: 1 / -1; }
+
+  .score-prediction {
+    display: flex; align-items: center; justify-content: center; gap: 20px; padding: 8px 0;
+  }
+
+  .score-team { text-align: center; }
+
+  .score-team-name {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--text-dim); letter-spacing: 1px; margin-bottom: 8px;
+  }
+
+  .score-number { font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: var(--green); line-height: 1; }
+  .score-dash { font-family: 'Bebas Neue', sans-serif; font-size: 40px; color: var(--border-bright); padding-bottom: 4px; }
+
+  .verdict-badge {
+    display: inline-block; background: rgba(0,255,135,0.1);
+    border: 1px solid var(--border-bright); color: var(--green);
+    font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 1px;
+    padding: 6px 14px; border-radius: 20px; margin-top: 12px;
+  }
+
+  .confidence-bar { margin-top: 12px; }
+
+  .confidence-label {
+    display: flex; justify-content: space-between;
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--text-dim); margin-bottom: 8px;
+  }
+
+  .confidence-track { height: 6px; background: var(--dark3); border-radius: 3px; overflow: hidden; }
+
+  .confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-dim), var(--green));
+    border-radius: 3px; transition: width 1s ease; width: 0%;
+  }
+
+  .new-analysis-btn {
+    width: 100%; background: transparent;
+    border: 1px solid var(--border-bright); color: var(--green);
+    border-radius: 12px; padding: 16px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 3px;
+    cursor: pointer; transition: all 0.2s; margin-top: 16px;
+  }
+
+  .new-analysis-btn:hover { background: rgba(0,255,135,0.08); transform: translateY(-1px); }
+
+  footer {
+    text-align: center; padding: 40px 0 32px;
+    color: var(--text-dim); font-size: 13px;
+    font-family: 'DM Mono', monospace; letter-spacing: 1px;
+    border-top: 1px solid var(--border); margin-top: 48px;
+  }
+
+  footer span { color: var(--green); }
+
+  .error-msg {
+    background: rgba(255,68,68,0.08); border: 1px solid rgba(255,68,68,0.3);
+    border-radius: 10px; padding: 14px 18px; color: var(--red);
+    font-size: 14px; margin-top: 16px; display: none;
+  }
+
+  .error-msg.active { display: block; }
+
+  @media (max-width: 600px) {
+    .analyser { padding: 24px 20px; }
+    .teams-row { grid-template-columns: 1fr; }
+    .vs-badge { padding-bottom: 0; font-size: 22px; text-align: center; }
+    .options-row { grid-template-columns: 1fr; }
+    .result-grid { grid-template-columns: 1fr; }
+    .result-card.full-width { grid-column: 1; }
+    .hero h1 { font-size: 52px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">⚽</div>
+        <div class="logo-text">Footy<span>Hub</span>Nation</div>
+      </div>
+      <div class="badge">AI POWERED</div>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>ANALYSE ANY<span class="accent">MATCH</span>WITH AI</h1>
+    <p>Enter two teams and get an instant AI-powered breakdown — tactics, prediction, key factors and more.</p>
+  </div>
+
+  <div class="analyser" id="analyserForm">
+    <div class="teams-row">
+      <div class="team-input-group">
+        <label>Home Team</label>
+        <input type="text" id="homeTeam" placeholder="e.g. Arsenal" autocomplete="off" />
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="team-input-group">
+        <label>Away Team</label>
+        <input type="text" id="awayTeam" placeholder="e.g. Liverpool" autocomplete="off" />
+      </div>
+    </div>
+
+    <div class="options-row">
+      <div class="option-group">
+        <label>Competition</label>
+        <select id="competition">
+          <option value="Premier League">Premier League</option>
+          <option value="Champions League">Champions League</option>
+          <option value="FA Cup">FA Cup</option>
+          <option value="Europa League">Europa League</option>
+          <option value="La Liga">La Liga</option>
+          <option value="Serie A">Serie A</option>
+          <option value="Bundesliga">Bundesliga</option>
+          <option value="Friendly">Friendly</option>
+        </select>
+      </div>
+      <div class="option-group">
+        <label>Analysis Focus</label>
+        <select id="focus">
+          <option value="full match prediction">Full Match Prediction</option>
+          <option value="tactical breakdown">Tactical Breakdown</option>
+          <option value="fantasy football picks">Fantasy Football Picks</option>
+          <option value="both teams to score analysis">Both Teams to Score</option>
+          <option value="key player matchups">Key Player Matchups</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="analyse-btn" id="analyseBtn" onclick="analyseMatch()">
+      <div class="btn-inner"><span>⚡</span><span>ANALYSE MATCH</span></div>
+    </button>
+    <div class="error-msg" id="errorMsg">Please enter both team names before analysing.</div>
+  </div>
+
+  <div class="loading" id="loadingState">
+    <div class="loading-ball">⚽</div>
+    <p class="loading-dots">ANALYSING MATCH</p>
+  </div>
+
+  <div class="results" id="resultsSection">
+    <div class="result-header">
+      <div class="match-title" id="matchTitle">Arsenal <span>vs</span> Liverpool</div>
+      <div class="match-meta" id="matchMeta">PREMIER LEAGUE · AI ANALYSIS · FOOTYHUB NATION</div>
+    </div>
+
+    <div class="result-grid">
+      <div class="result-card full-width">
+        <div class="result-card-label">Predicted Score</div>
+        <div class="score-prediction">
+          <div class="score-team">
+            <div class="score-team-name" id="homeLabel">HOME</div>
+            <div class="score-number" id="homeScore">2</div>
+          </div>
+          <div class="score-dash">—</div>
+          <div class="score-team">
+            <div class="score-team-name" id="awayLabel">AWAY</div>
+            <div class="score-number" id="awayScore">1</div>
+          </div>
+        </div>
+        <div style="text-align:center">
+          <div class="verdict-badge" id="verdictBadge">HOME WIN</div>
+        </div>
+        <div class="confidence-bar">
+          <div class="confidence-label">
+            <span>AI CONFIDENCE</span>
+            <span id="confidenceText">72%</span>
+          </div>
+          <div class="confidence-track">
+            <div class="confidence-fill" id="confidenceFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-label">Key Factors</div>
+        <div class="result-card-content" id="keyFactors">Loading...</div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-label">Tactical Analysis</div>
+        <div class="result-card-content" id="tacticalAnalysis">Loading...</div>
+      </div>
+
+      <div class="result-card full-width">
+        <div class="result-card-label">Full AI Breakdown</div>
+        <div class="result-card-content" id="fullBreakdown">Loading...</div>
+      </div>
+
+      <div class="result-card full-width">
+        <div class="result-card-label">FootyHub Verdict</div>
+        <div class="result-card-content" id="footyVerdict">Loading...</div>
+      </div>
+    </div>
+
+    <button class="new-analysis-btn" onclick="resetAnalysis()">↺ NEW ANALYSIS</button>
+  </div>
+
+  <footer>
+    Built by <span>FootyHubNation</span> · AI-Powered Football Intelligence · 2026
+  </footer>
+</div>
+
+<script>
+async function analyseMatch() {
+  const home = document.getElementById('homeTeam').value.trim();
+  const away = document.getElementById('awayTeam').value.trim();
+  const competition = document.getElementById('competition').value;
+  const focus = document.getElementById('focus').value;
+  const errorMsg = document.getElementById('errorMsg');
+
+  if (!home || !away) {
+    errorMsg.textContent = 'Please enter both team names before analysing.';
+    errorMsg.classList.add('active');
+    return;
+  }
+  errorMsg.classList.remove('active');
+
+  document.getElementById('analyserForm').style.display = 'none';
+  document.getElementById('loadingState').classList.add('active');
+  document.getElementById('resultsSection').classList.remove('active');
+
+  try {
+    const response = await fetch('/api/analyse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ home, away, competition, focus })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || result.error) throw new Error(result.error || 'Analysis failed');
+
+    document.getElementById('matchTitle').innerHTML = `${home} <span>vs</span> ${away}`;
+    document.getElementById('matchMeta').textContent = `${competition.toUpperCase()} · AI ANALYSIS · FOOTYHUB NATION`;
+    document.getElementById('homeLabel').textContent = home.toUpperCase();
+    document.getElementById('awayLabel').textContent = away.toUpperCase();
+    document.getElementById('homeScore').textContent = result.homeScore;
+    document.getElementById('awayScore').textContent = result.awayScore;
+    document.getElementById('verdictBadge').textContent = result.verdict;
+    document.getElementById('confidenceText').textContent = result.confidence + '%';
+    document.getElementById('keyFactors').innerHTML = result.keyFactors.replace(/\n/g, '<br>');
+    document.getElementById('tacticalAnalysis').textContent = result.tacticalAnalysis;
+    document.getElementById('fullBreakdown').textContent = result.fullBreakdown;
+    document.getElementById('footyVerdict').textContent = result.footyVerdict;
+
+    document.getElementById('loadingState').classList.remove('active');
+    document.getElementById('resultsSection').classList.add('active');
+
+    setTimeout(() => {
+      document.getElementById('confidenceFill').style.width = result.confidence + '%';
+    }, 200);
+
+  } catch (err) {
+    document.getElementById('loadingState').classList.remove('active');
+    document.getElementById('analyserForm').style.display = 'block';
+    errorMsg.textContent = 'Something went wrong. Please try again.';
+    errorMsg.classList.add('active');
+  }
+}
+
+function resetAnalysis() {
+  document.getElementById('resultsSection').classList.remove('active');
+  document.getElementById('analyserForm').style.display = 'block';
+  document.getElementById('confidenceFill').style.width = '0%';
+  document.getElementById('homeTeam').value = '';
+  document.getElementById('awayTeam').value = '';
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter') analyseMatch(); });
+</script>
+</body>
+</html>
