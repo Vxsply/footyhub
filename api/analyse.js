@@ -1,25 +1,21 @@
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+
+  const { home, away, competition, focus } = req.body;
+
+  if (!home || !away) return res.status(400).json({ error: 'Missing teams' });
+
+  const prompt = `You are an expert football analyst. Analyse: ${home} (home) vs ${away} (away) in the ${competition}. Focus: ${focus}.
+
+Reply ONLY with this exact JSON structure, no markdown, no backticks, nothing else:
+{"homeScore":2,"awayScore":1,"confidence":74,"verdict":"Home win","keyFactors":"• Factor one\n• Factor two\n• Factor three","tacticalAnalysis":"2-3 sentences about tactics.","fullBreakdown":"4-5 sentences of full analysis.","footyVerdict":"2-3 sentences verdict."}`;
 
   try {
-    const { home, away, competition, focus } = req.body;
-
-    const prompt = `You are an expert football analyst. Analyse the upcoming ${competition} match between ${home} (home) and ${away} (away). Focus on: ${focus}.
-
-Respond ONLY with a valid JSON object in this exact format, no markdown, no backticks, no extra text:
-{
-  "homeScore": <number 0-5>,
-  "awayScore": <number 0-5>,
-  "confidence": <number 50-92>,
-  "verdict": "<HOME WIN or AWAY WIN or DRAW>",
-  "keyFactors": "<3 concise bullet points separated by \\n• starting with •>",
-  "tacticalAnalysis": "<2-3 sentences on tactical matchup>",
-  "fullBreakdown": "<4-5 sentences of detailed match analysis covering form, head to head, strengths and weaknesses>",
-  "footyVerdict": "<2-3 sentences of confident pundit-style conclusion and what to watch for>"
-}`;
-
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -29,14 +25,19 @@ Respond ONLY with a valid JSON object in this exact format, no markdown, no back
       },
       body: JSON.stringify({
         model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1000,
+        max_tokens: 800,
         messages: [{ role: 'user', content: prompt }]
       })
     });
 
     const data = await response.json();
-    const raw = data.content.map(i => i.text || '').join('');
-    const clean = raw.replace(/```json|```/g, '').trim();
+
+    if (!response.ok) {
+      return res.status(500).json({ error: data.error?.message || 'Anthropic error' });
+    }
+
+    const text = data.content.map(i => i.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
     const result = JSON.parse(clean);
 
     return res.status(200).json(result);
